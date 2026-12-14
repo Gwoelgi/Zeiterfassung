@@ -98,6 +98,7 @@ h2{font-size:18px;margin:22px 0 6px;letter-spacing:-.01em}
     <div class="stats">
       <div class="stat"><small>Diese Woche</small><b class="num" id="sWeek">0:00</b></div>
       <div class="stat"><small id="sMonL">Dieser Monat</small><b class="num" id="sMon">0:00</b></div>
+      <div class="stat lohn" id="sLohnBox" hidden><small id="sLohnL">Verdienst</small><b class="num" id="sLohn">0,00 €</b></div>
     </div>
     <div id="cBackup"></div>
     <button class="btn ghost" data-act="manual" style="width:100%">+ Eintrag nachtragen</button>
@@ -130,7 +131,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--y);border-color:
 <section id="v-list" class="view" hidden>
   <div class="wrap pad">
     <div class="mnav"><button class="ib" data-act="mprev" aria-label="Vorheriger Monat">‹</button><h2 id="lMonth"></h2><button class="ib" data-act="mnext" aria-label="Nächster Monat">›</button></div>
-    <div class="sum"><div><small>Summe</small><b class="num" id="lTot">0:00</b></div><div style="text-align:right"><small id="lDec"></small><small id="lDays"></small></div></div>
+    <div class="sum"><div><small>Summe</small><b class="num" id="lTot">0:00</b></div><div style="text-align:right"><small id="lDec"></small><small id="lDays"></small><small id="lLohn" class="ylohn"></small></div></div>
     <div class="two"><select id="lSite" aria-label="Nach Baustelle filtern"></select><button class="btn go" data-act="manual">+ Eintrag</button></div>
     <div id="lSample"></div>
     <div id="lList"></div>
@@ -146,6 +147,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--y);border-color:
 .hint{color:var(--mut);font-size:14px;margin:4px 0 12px}
 .card .acts{margin:4px 0 12px}
 .card .ghost{background:var(--bg)}
+.swl{background:var(--bg);border-radius:12px;padding:0 12px;margin-bottom:10px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-size:16px;border-bottom:1px solid var(--line);cursor:pointer}
+.sw:last-child{border-bottom:0}
+.sw small{display:block;color:var(--mut);font-size:13px}
+.sw input[type=checkbox]{appearance:none;-webkit-appearance:none;width:51px;height:31px;min-height:0;border-radius:31px;background:light-dark(#d4d4cf,#3a3a3a);position:relative;flex:none;border:0;padding:0;margin:0;cursor:pointer;transition:background .2s}
+.sw input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.sw input[type=checkbox]:checked{background:var(--ok)}
+.sw input[type=checkbox]:checked::after{transform:translateX(20px)}
+.sw input[type=checkbox]:disabled{opacity:.35}
+.stat.lohn{grid-column:1/-1;background:var(--k);color:#fff}
+.stat.lohn small{color:#c9c9c3}
+.stat.lohn b{color:var(--y)}
+.ylohn{color:var(--y)!important;font-weight:700}
 .card .btn{padding:0 12px}
 .tag{font-size:13px;color:var(--mut)}
 </style>
@@ -170,12 +184,31 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--y);border-color:
       <div class="f" id="xMonthF"><label for="xMonth">Monat</label><input type="month" id="xMonth"></div>
       <div class="two" id="xRangeF" hidden><div class="f"><label for="xFrom">Von</label><input type="date" id="xFrom"></div><div class="f"><label for="xTo">Bis</label><input type="date" id="xTo"></div></div>
       <div class="f"><label for="xSite">Baustelle</label><select id="xSite"></select></div>
-      <label class="chk"><input type="checkbox" id="xNotes"> Tätigkeit / Notizen mitdrucken</label>
-      <label class="chk"><input type="checkbox" id="xBySite"> Summe je Baustelle</label>
-      <label class="chk"><input type="checkbox" id="xSign"> Unterschriftsfelder</label>
+      <h3 style="margin-top:14px">Was soll in den Export?</h3>
+      <div class="swl">
+        <label class="sw">Baustelle<input type="checkbox" role="switch" id="xSiteCol"></label>
+        <label class="sw">Beginn und Ende<input type="checkbox" role="switch" id="xZeit"></label>
+        <label class="sw">Pause<input type="checkbox" role="switch" id="xPause"></label>
+        <label class="sw">Stunden dezimal<input type="checkbox" role="switch" id="xDez"></label>
+        <label class="sw"><span>Verdienst<small id="xLohnHint"></small></span><input type="checkbox" role="switch" id="xLohnCol"></label>
+        <label class="sw">Tätigkeit / Notiz<input type="checkbox" role="switch" id="xNotes"></label>
+        <label class="sw">Summe je Baustelle<input type="checkbox" role="switch" id="xBySite"></label>
+        <label class="sw">Unterschriftsfelder (nur PDF)<input type="checkbox" role="switch" id="xSign"></label>
+      </div>
       <p class="hint num" id="xInfo"></p>
       <div class="acts"><button class="btn go xl" data-act="pdf">PDF erstellen</button></div>
       <div class="acts"><button class="btn ghost" data-act="csv">Als CSV (Excel)</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-settings" class="view" hidden>
+  <div class="wrap pad">
+    <h2>Einstellungen</h2>
+    <div class="card">
+      <h3>Stundenlohn</h3>
+      <div class="f"><label for="xLohn">Brutto pro Stunde</label><div class="prow"><input id="xLohn" inputmode="decimal" placeholder="z. B. 18,50" style="width:140px"><span>€ / Std.</span></div></div>
+      <p class="hint">Wird auf der Stempel-Seite, in den Einträgen und auf Wunsch im Export angezeigt. Leer oder 0 = ausgeblendet.</p>
     </div>
     <div class="card">
       <h3>Deine Angaben für den Nachweis</h3>
@@ -196,7 +229,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--y);border-color:
 
 <style>
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:light-dark(#f7f7f5,#191919);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button{font-size:10.5px!important}
 .tabs button{background:none;border:0;color:var(--mut);font-size:11px;font-weight:600;min-height:58px;display:grid;justify-items:center;align-content:center;gap:3px;cursor:pointer;position:relative}
 .tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current=true]{color:var(--ink)}
@@ -224,6 +258,7 @@ body.lock #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
   <button data-act="tab" data-t="list"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8 14h3M8 17h6"/></svg>Einträge</button>
   <button data-act="tab" data-t="sites"><svg viewBox="0 0 24 24"><path d="M2.5 12 12 4l9.5 8M5.5 10v10h13V10M12 4v16M5.5 15 12 9l6.5 6"/></svg>Baustellen</button>
   <button data-act="tab" data-t="export"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>Export</button>
+  <button data-act="tab" data-t="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</button>
 </div></nav>
 <div id="ov"><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" hidden></div>
@@ -251,6 +286,8 @@ const span = e => { if (!e.start || !e.end) return 0; let d = t2m(e.end) - t2m(e
 const dur = e => Math.max(0, span(e) - (+e.pause || 0));
 const byTime = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const eur = v => (Math.round(v * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const geld = min => (min / 60) * (+S.settings.lohn || 0);
 
 let storageOk = true;
 function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { storageOk = false; return null; } }
@@ -258,7 +295,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk 
 function norm(d) {
   d = d && typeof d === 'object' ? d : {};
   return { v: 1, entries: Array.isArray(d.entries) ? d.entries : [], sites: Array.isArray(d.sites) ? d.sites : [],
-    settings: Object.assign({ name: '', company: '', site: '', notes: true, bysite: true, sign: true, hideTip: false, lastBackup: 0, remind: 7, snooze: 0 }, d.settings || {}),
+    settings: Object.assign({ name: '', company: '', site: '', notes: true, bysite: true, sign: true, hideTip: false, lastBackup: 0, remind: 7, snooze: 0, lohn: 0, xSiteCol: true, xZeit: true, xPause: true, xDez: false, xLohn: true }, d.settings || {}),
     run: d.run && d.run.start ? d.run : null };
 }
 let S = norm(load());
@@ -280,6 +317,7 @@ function show(t) {
   document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + t);
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === t));
   if (t === 'export') { fillExport(); loadLibs().catch(() => {}); }
+  if (t === 'settings') fillSettings();
   render(); window.scrollTo(0, 0);
 }
 
@@ -313,7 +351,11 @@ function renderClock() {
   const live = run ? runNet(t) / 60000 : 0;
   $('#sWeek').textContent = fh(sumMin(S.entries.filter(e => e.date >= wk && e.date <= today)) + live);
   $('#sMonL').textContent = MON[d.getMonth()];
-  $('#sMon').textContent = fh(sumMin(S.entries.filter(e => e.date.startsWith(mk))) + live);
+  const monMin = sumMin(S.entries.filter(e => e.date.startsWith(mk))) + live, wkMin = sumMin(S.entries.filter(e => e.date >= wk && e.date <= today)) + live;
+  $('#sMon').textContent = fh(monMin);
+  const lohnAn = +S.settings.lohn > 0;
+  $('#sLohnBox').hidden = !lohnAn;
+  if (lohnAn) { $('#sLohnL').textContent = `Verdienst ${MON[d.getMonth()]} (brutto) · Woche ${eur(geld(wkMin))}`; $('#sLohn').textContent = eur(geld(monMin)); }
 
   $('#cBackup').innerHTML = backupDue() ? `<div class="note bk"><p>${esc(backupAgo())}</p><button data-act="backup">Jetzt sichern</button></div>` : '';
   let h = '';
@@ -433,6 +475,7 @@ function renderList() {
   $('#lTot').textContent = fh(tot) + ' Std.';
   $('#lDec').textContent = fdec(tot) + ' Std. dezimal';
   $('#lDays').textContent = days + (days === 1 ? ' Arbeitstag' : ' Arbeitstage');
+  $('#lLohn').textContent = +S.settings.lohn > 0 ? eur(geld(tot)) + ' brutto' : '';
   const hasSample = S.entries.some(e => e.sample);
   $('#lSample').innerHTML = hasSample ? `<div class="note"><p>Beispieldaten sind geladen.</p><button data-act="unsample">Entfernen</button></div>` : '';
   if (!list.length) {
@@ -443,7 +486,8 @@ function renderList() {
   list.forEach(e => (groups[e.date] ||= []).push(e));
   $('#lList').innerHTML = Object.keys(groups).sort().reverse().map(k => {
     const d = pd(k);
-    return `<div class="day"><span>${WDL[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span><span class="num">${fh(sumMin(groups[k]))}</span></div>` + groups[k].map(rowHtml).join('');
+    const dm = sumMin(groups[k]);
+    return `<div class="day"><span>${WDL[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span><span class="num">${fh(dm)}${+S.settings.lohn > 0 ? ' · ' + eur(geld(dm)) : ''}</span></div>` + groups[k].map(rowHtml).join('');
   }).join('');
 }
 
@@ -525,7 +569,8 @@ function removeSample() {
 }
 
 /* ---------- Export ---------- */
-const xEls = ['xMode', 'xMonth', 'xFrom', 'xTo', 'xSite', 'xNotes', 'xBySite', 'xSign', 'xName', 'xCompany', 'xRemind'];
+const xEls = ['xMode', 'xMonth', 'xFrom', 'xTo', 'xSite', 'xSiteCol', 'xZeit', 'xPause', 'xDez', 'xLohnCol', 'xNotes', 'xBySite', 'xSign'];
+const xSw = { xSiteCol: 'xSiteCol', xZeit: 'xZeit', xPause: 'xPause', xDez: 'xDez', xLohnCol: 'xLohn', xNotes: 'notes', xBySite: 'bysite', xSign: 'sign' };
 function fillExport() {
   const st = S.settings, t = new Date();
   $('#xMonth').value ||= ds(t).slice(0, 7);
@@ -534,13 +579,28 @@ function fillExport() {
   const cur = $('#xSite').value;
   $('#xSite').innerHTML = `<option value="">Alle Baustellen</option>` + S.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   $('#xSite').value = S.sites.some(s => s.id === cur) ? cur : '';
-  $('#xNotes').checked = st.notes; $('#xBySite').checked = st.bysite; $('#xSign').checked = st.sign;
+  Object.entries(xSw).forEach(([id, k]) => { $('#' + id).checked = !!st[k]; });
+  const lohnAn = +st.lohn > 0;
+  $('#xLohnCol').disabled = !lohnAn;
+  $('#xLohnHint').textContent = lohnAn ? eur(+st.lohn) + ' / Std.' : 'erst Stundenlohn unter Einstellungen eintragen';
+  xInfo();
+}
+function fillSettings() {
+  const st = S.settings;
+  $('#xLohn').value = +st.lohn > 0 ? String(st.lohn).replace('.', ',') : '';
   $('#xName').value = st.name; $('#xCompany').value = st.company;
   $('#xRemind').value = String(st.remind); backupInfo();
   if (EMBED) $('#xStore').textContent = 'Vorschau: Hier werden die Zeiten nur vorläufig gespeichert. Für den Alltag die App auf den Home-Bildschirm legen und regelmäßig ein Backup speichern.';
   else if (!storageOk) $('#xStore').textContent = 'Achtung: Dieser Browser erlaubt gerade kein Speichern. Bitte nicht im privaten Modus öffnen.';
-  xInfo();
 }
+['xName', 'xCompany', 'xRemind', 'xLohn'].forEach(id => $('#' + id).addEventListener(id === 'xRemind' ? 'change' : 'input', () => {
+  const st = S.settings;
+  st.name = $('#xName').value.trim(); st.company = $('#xCompany').value.trim();
+  if (+$('#xRemind').value !== st.remind) { st.remind = +$('#xRemind').value; st.snooze = 0; }
+  const l = parseFloat($('#xLohn').value.replace(/\s/g, '').replace(',', '.'));
+  st.lohn = isFinite(l) && l > 0 ? Math.round(l * 100) / 100 : 0;
+  save(); renderClock();
+}));
 function xRange() {
   if ($('#xMode').value === 'month') {
     const [y, m] = ($('#xMonth').value || ds(new Date()).slice(0, 7)).split('-').map(Number);
@@ -553,15 +613,31 @@ const xList = R => S.entries.filter(e => e.date >= R.from && e.date <= R.to && (
 function xInfo() {
   $('#xMonthF').hidden = $('#xMode').value !== 'month'; $('#xRangeF').hidden = $('#xMode').value === 'month';
   const R = xRange(); const l = xList(R);
-  $('#xInfo').textContent = l.length ? `${l.length} Einträge · ${fh(sumMin(l))} Std. (${fdec(sumMin(l))})` : 'Keine Einträge in diesem Zeitraum.';
+  const lohnTxt = +S.settings.lohn > 0 ? ` · ${eur(geld(sumMin(l)))}` : '';
+  $('#xInfo').textContent = l.length ? `${l.length} Einträge · ${fh(sumMin(l))} Std. (${fdec(sumMin(l))})${lohnTxt}` : 'Keine Einträge in diesem Zeitraum.';
 }
 xEls.forEach(id => $('#' + id).addEventListener('change', () => {
   const st = S.settings;
-  st.notes = $('#xNotes').checked; st.bysite = $('#xBySite').checked; st.sign = $('#xSign').checked;
-  st.name = $('#xName').value.trim(); st.company = $('#xCompany').value.trim();
-  st.remind = +$('#xRemind').value; st.snooze = 0;
-  save(); xInfo(); renderClock();
+  Object.entries(xSw).forEach(([i, k]) => { if (!$('#' + i).disabled) st[k] = $('#' + i).checked; });
+  save(); xInfo();
 }));
+function xSpalten(R, csv) {
+  const st = S.settings, lohnAn = st.xLohn && +st.lohn > 0;
+  const zeigeSite = st.xSiteCol && (csv || !R.site);
+  return [
+    { k: 'Datum', w: 20, v: e => fdate(e.date) },
+    { k: csv ? 'Wochentag' : 'Tag', w: 9, v: e => (csv ? WDL : WD)[pd(e.date).getDay()] },
+    zeigeSite && { k: 'Baustelle', w: st.notes ? 40 : 'auto', v: e => siteName(e.site) || (csv ? '' : '-') },
+    zeigeSite && csv && { k: 'Kunde', v: e => (site(e.site) || {}).client || '' },
+    st.xZeit && { k: 'Beginn', w: 14.5, a: 'center', v: e => e.start },
+    st.xZeit && { k: 'Ende', w: 14.5, a: 'center', v: e => e.end + (!csv && t2m(e.end) < t2m(e.start) ? ' (+1)' : '') },
+    st.xPause && { k: csv ? 'Pause (Min)' : 'Pause', w: 13, a: 'right', v: e => csv ? (e.pause || 0) : (e.pause ? fh(e.pause) : '-'), sum: l => csv ? '' : fh(l.reduce((a, e) => a + (+e.pause || 0), 0)) },
+    { k: csv ? 'Arbeitszeit (h:mm)' : 'Std.', w: 14, a: 'right', b: true, v: e => fh(dur(e)), sum: l => fh(sumMin(l)) },
+    st.xDez && { k: csv ? 'Arbeitszeit (dezimal)' : 'dezimal', w: 15, a: 'right', v: e => fdec(dur(e)), sum: l => fdec(sumMin(l)) },
+    lohnAn && { k: csv ? 'Verdienst (EUR)' : 'Verdienst', w: 23, a: 'right', v: e => csv ? (Math.round(geld(dur(e)) * 100) / 100).toFixed(2).replace('.', ',') : eur(geld(dur(e))), sum: l => eur(geld(sumMin(l))) },
+    st.notes && { k: csv ? 'Notiz' : 'Tätigkeit / Notiz', v: e => e.note || '' }
+  ].filter(Boolean);
+}
 const fileSafe = s => s.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim();
 function fileBase(R) {
   return fileSafe(['Stundennachweis', R.label.replace(/\./g, '-'), R.site ? siteName(R.site) : '', S.settings.name].filter(Boolean).join(' '));
@@ -593,28 +669,26 @@ function buildPdf(R, list) {
   const info = [['Name', st.name || '-'], ['Firma', st.company || '-'], ['Zeitraum', `${fdate(R.from)} bis ${fdate(R.to)}`], ['Baustelle', R.site ? siteName(R.site) + (site(R.site) && site(R.site).client ? ' (' + site(R.site).client + ')' : '') : 'Alle']];
   let y = 28;
   info.forEach(([k, v]) => { doc.setFont('helvetica', 'bold'); doc.text(k + ':', M, y); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(String(v), 92)[0], M + 22, y); y += 5.4; });
-  const bx = W - M - 62;
-  doc.setFillColor(21, 21, 21); doc.roundedRect(bx, 23, 62, 24, 2, 2, 'F');
+  const lohnAn = st.xLohn && +st.lohn > 0;
+  if (lohnAn) { doc.setFont('helvetica', 'bold'); doc.text('Lohn:', M, y); doc.setFont('helvetica', 'normal'); doc.text(eur(+st.lohn) + ' pro Stunde (brutto)', M + 22, y); y += 5.4; }
+  const bx = W - M - 62, bh = lohnAn ? 30 : 24;
+  doc.setFillColor(21, 21, 21); doc.roundedRect(bx, 23, 62, bh, 2, 2, 'F');
   doc.setTextColor(242, 195, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('GESAMT', bx + 5, 29.5);
   doc.setTextColor(255, 255, 255); doc.setFontSize(18); doc.text(fh(tot) + ' Std.', bx + 5, 38);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(`${fdec(tot)} Std. dezimal · ${days} ${days === 1 ? 'Tag' : 'Tage'}`, bx + 5, 43.5);
+  if (lohnAn) { doc.setTextColor(242, 195, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('Verdienst ' + eur(geld(tot)), bx + 5, 50); }
   doc.setTextColor(21, 21, 21);
 
-  const notes = st.notes, showSite = !R.site;
-  const head = ['Datum', 'Tag'].concat(showSite ? ['Baustelle'] : [], ['Beginn', 'Ende', 'Pause', 'Std.'], notes ? ['Tätigkeit / Notiz'] : []);
-  const body = list.map(e => {
-    const d = pd(e.date);
-    return [fdate(e.date), WD[d.getDay()]].concat(showSite ? [siteName(e.site) || '-'] : [], [e.start, e.end + (t2m(e.end) < t2m(e.start) ? ' (+1)' : ''), e.pause ? fh(e.pause) : '-', fh(dur(e))], notes ? [e.note || ''] : []);
-  });
-  const lead = head.length - (notes ? 3 : 2);
-  const foot = [{ content: `Summe (${list.length} Einträge, ${days} ${days === 1 ? 'Tag' : 'Tage'})`, colSpan: lead }, fh(pz), fh(tot)].concat(notes ? [fdec(tot) + ' Std. dezimal'] : []);
-  const cs = {}; const ix = n => head.indexOf(n);
-  cs[ix('Datum')] = { cellWidth: 20 }; cs[ix('Tag')] = { cellWidth: 9 };
-  ['Beginn', 'Ende'].forEach(n => cs[ix(n)] = { cellWidth: 14.5, halign: 'center' });
-  cs[ix('Pause')] = { cellWidth: 13, halign: 'right' }; cs[ix('Std.')] = { cellWidth: 14, halign: 'right', fontStyle: 'bold' };
-  if (showSite) cs[ix('Baustelle')] = { cellWidth: notes ? 45 : 'auto' };
+  const notes = st.notes, showSite = st.xSiteCol && !R.site;
+  const cols = xSpalten(R, false);
+  const head = cols.map(c => c.k);
+  const body = list.map(e => cols.map(c => c.v(e)));
+  const fs = cols.findIndex(c => c.sum);
+  const foot = [{ content: fs >= 3 ? `Summe (${list.length} Einträge, ${days} ${days === 1 ? 'Tag' : 'Tage'})` : 'Summe', colSpan: fs }].concat(cols.slice(fs).map(c => c.sum ? c.sum(list) : ''));
+  const cs = {};
+  cols.forEach((c, i) => { cs[i] = {}; if (c.w) cs[i].cellWidth = c.w; if (c.a) cs[i].halign = c.a; if (c.b) cs[i].fontStyle = 'bold'; });
   doc.autoTable({
-    startY: 54, head: [head], body, foot: [foot], showFoot: 'lastPage', theme: 'grid',
+    startY: Math.max(54, y + 4, 23 + bh + 6), head: [head], body, foot: [foot], showFoot: 'lastPage', theme: 'grid',
     margin: { left: M, right: M, top: 16, bottom: 18 },
     styles: { font: 'helvetica', fontSize: 8.6, cellPadding: { top: 1.3, bottom: 1.3, left: 1.6, right: 1.6 }, lineColor: [214, 214, 208], lineWidth: 0.2, textColor: [21, 21, 21], valign: 'middle', overflow: 'linebreak' },
     headStyles: { fillColor: [21, 21, 21], textColor: [255, 255, 255], fontStyle: 'bold' },
@@ -624,7 +698,7 @@ function buildPdf(R, list) {
   });
   y = doc.lastAutoTable.finalY;
 
-  if (st.bysite && showSite) {
+  if (st.bysite && !R.site) {
     const per = {};
     list.forEach(e => { const k = e.site || ''; per[k] = (per[k] || 0) + dur(e); });
     const keys = Object.keys(per);
@@ -632,12 +706,12 @@ function buildPdf(R, list) {
       if (y + 20 + keys.length * 7 > H - 20) { doc.addPage(); y = 16; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('Stunden je Baustelle', M, y + 10);
       doc.autoTable({
-        startY: y + 13, head: [['Baustelle', 'Kunde', 'Std.', 'dezimal']],
-        body: keys.sort((a, b) => per[b] - per[a]).map(k => [siteName(k) || 'ohne Baustelle', (site(k) || {}).client || '', fh(per[k]), fdec(per[k])]),
+        startY: y + 13, head: [['Baustelle', 'Kunde', 'Std.', 'dezimal'].concat(lohnAn ? ['Verdienst'] : [])],
+        body: keys.sort((a, b) => per[b] - per[a]).map(k => [siteName(k) || 'ohne Baustelle', (site(k) || {}).client || '', fh(per[k]), fdec(per[k])].concat(lohnAn ? [eur(geld(per[k]))] : [])),
         theme: 'grid', margin: { left: M, right: M, bottom: 18 }, tableWidth: 140,
         styles: { fontSize: 8.6, cellPadding: { top: 1.3, bottom: 1.3, left: 1.6, right: 1.6 }, lineColor: [214, 214, 208], lineWidth: 0.2, textColor: [21, 21, 21] },
         headStyles: { fillColor: [21, 21, 21], textColor: [255, 255, 255] },
-        columnStyles: { 2: { halign: 'right', fontStyle: 'bold', cellWidth: 18 }, 3: { halign: 'right', cellWidth: 18 } }
+        columnStyles: { 2: { halign: 'right', fontStyle: 'bold', cellWidth: 18 }, 3: { halign: 'right', cellWidth: 18 }, 4: { halign: 'right', cellWidth: 24 } }
       });
       y = doc.lastAutoTable.finalY;
     }
@@ -703,8 +777,8 @@ function doCsv() {
   const R = xRange(), list = xList(R);
   if (!list.length) return toast('Keine Einträge in diesem Zeitraum');
   const q = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const rows = [['Datum', 'Wochentag', 'Baustelle', 'Kunde', 'Beginn', 'Ende', 'Pause (Min)', 'Arbeitszeit (h:mm)', 'Arbeitszeit (dezimal)', 'Notiz']]
-    .concat(list.map(e => [fdate(e.date), WDL[pd(e.date).getDay()], siteName(e.site), (site(e.site) || {}).client || '', e.start, e.end, e.pause || 0, fh(dur(e)), fdec(dur(e)), e.note || '']));
+  const cols = xSpalten(R, true);
+  const rows = [cols.map(c => c.k)].concat(list.map(e => cols.map(c => c.v(e))));
   const csv = '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
   deliver(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fileBase(R) + '.csv', 'text/csv');
 }
