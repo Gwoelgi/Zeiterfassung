@@ -32,3 +32,9 @@ Danach immer über das App-Symbol starten.
 - Alle Zeiten bleiben nur auf dem eigenen Gerät gespeichert – es gibt keinen Server und kein Konto.
 - Jede installierte App hat ihren eigenen Speicher. Einträge aus dem Browser erscheinen nicht in der App vom Home-Bildschirm und umgekehrt.
 - Wer das App-Symbol löscht, löscht auch die Zeiten. Deshalb regelmäßig unter „Export“ → „Backup speichern“ sichern. Mit „Backup laden“ ist alles wieder da, auch auf einem neuen Gerät.
+
+## Unterstützen
+
+Wenn dir das Tool hilft, freue ich mich über einen ⭐ hier auf GitHub oder eine kleine Spende:
+
+[☕ Spenden (Betrag frei wählbar)](https://donate.stripe.com/9B614nbxHfRagz05IQgYU05)
