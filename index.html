@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zeiterfassung</title>
+<meta name="theme-color" content="#151515">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zeiten">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#151515,#f1f1ee);--mut:light-dark(#5f5f5a,#a5a5a0);--pan:light-dark(#f1f1ee,#1f1f1f);--line:light-dark(#dededa,#2f2f2f);--y:#f2c300;--k:#151515;--red:#c8231b;--ok:#0b7a2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:640px;margin:0 auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--k);color:#fff;position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.top .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top b{font-size:20px;letter-spacing:-.01em}
+.top span{color:#bdbdb6;font-size:14px}
+.band{background:#2a2a28;color:#f3f3ef;font-size:14px;padding:8px 16px;display:flex;gap:10px;align-items:center}
+.band .wrap{display:flex;gap:10px;align-items:center;width:100%}
+.band p{margin:0;flex:1}
+.band button{background:none;border:0;color:#fff;font-size:20px;line-height:1;min-width:44px;min-height:36px}
+</style>
+<header class="top"><div class="wrap"><b>Zeiterfassung</b><span id="hdate"></span></div></header>
+<div class="band" id="band" hidden><div class="wrap"><p id="bandTxt"></p><button id="bandX" aria-label="Hinweis schließen">×</button></div></div>
+
+<main>
+<style>
+.clock{background:var(--y);color:var(--k);position:relative;padding:18px 0 34px}
+.clock .wrap{padding:0 16px}
+.st{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--k);opacity:.3;flex:none}
+.on .dot{background:var(--ok);opacity:1;animation:pl 1.6s ease-in-out infinite}
+.pz .dot{background:var(--red);opacity:1}
+@keyframes pl{50%{box-shadow:0 0 0 6px rgba(11,122,46,.18)}}
+.big{font-size:clamp(60px,21vw,96px);font-weight:760;line-height:1;letter-spacing:-.035em;margin:10px 0 6px}
+.sub{font-size:15px;min-height:22px}
+.clock::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:repeating-linear-gradient(90deg,var(--k) 0 2px,transparent 2px 60px) bottom/100% 16px no-repeat,repeating-linear-gradient(90deg,var(--k) 0 2px,transparent 2px 30px) bottom/100% 10px no-repeat,repeating-linear-gradient(90deg,var(--k) 0 1px,transparent 1px 6px) bottom/100% 5px no-repeat}
+.lbl{font-size:14px;font-weight:650;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--k);background:transparent;color:var(--k);border-radius:999px;padding:0 14px;min-height:40px;font-size:15px;font-weight:550;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--k);color:var(--y)}
+.chip.add{border-style:dashed}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:14px;min-height:52px;padding:0 18px;font-size:17px;font-weight:650;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.btn:focus-visible,.chip:focus-visible,.tabs button:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.btn.xl{min-height:64px;font-size:20px}
+.k{background:var(--k);color:#fff}
+.clock .k{color:var(--y)}
+.line{background:transparent;color:var(--k);border:2px solid var(--k)}
+.go{background:var(--k);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:var(--y);color:var(--k)}}
+:root[data-theme=dark] .go{background:var(--y);color:var(--k)}
+.ghost{background:var(--pan);color:var(--ink)}
+.del{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.pad{padding:4px 16px 20px}
+h2{font-size:18px;margin:22px 0 6px;letter-spacing:-.01em}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--pan);border-radius:14px;padding:12px 14px}
+.stat small{display:block;color:var(--mut);font-size:13px}
+.stat b{font-size:26px;letter-spacing:-.02em}
+.row{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer}
+.row .l{flex:1}
+.row .s{display:block;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{font-weight:700;font-size:17px}
+.live{color:var(--ok)}
+.empty{color:var(--mut);padding:14px 0;margin:0}
+</style>
+<section id="v-clock" class="view">
+  <div class="clock" id="clock">
+    <div class="wrap">
+      <div class="st"><i class="dot"></i><span id="cStatus">Nicht eingestempelt</span></div>
+      <div class="big num" id="cBig">0:00</div>
+      <div class="sub num" id="cSub">heute gearbeitet</div>
+      <div class="lbl">Baustelle</div>
+      <div class="chips" id="cSites"></div>
+      <div class="acts" id="cActs"></div>
+    </div>
+  </div>
+  <div class="wrap pad">
+    <div class="stats">
+      <div class="stat"><small>Diese Woche</small><b class="num" id="sWeek">0:00</b></div>
+      <div class="stat"><small id="sMonL">Dieser Monat</small><b class="num" id="sMon">0:00</b></div>
+    </div>
+    <div id="cBackup"></div>
+    <button class="btn ghost" data-act="manual" style="width:100%">+ Eintrag nachtragen</button>
+    <h2>Heute</h2>
+    <div id="cToday"></div>
+  </div>
+</section>
+
+<style>
+.mnav{display:flex;align-items:center;gap:8px;margin:14px 0 4px}
+.mnav h2{flex:1;text-align:center;margin:0}
+.ib{background:var(--pan);border:0;border-radius:12px;min-width:48px;min-height:44px;font-size:22px;cursor:pointer}
+.sum{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;background:var(--k);color:#fff;border-radius:16px;padding:14px 16px;margin:12px 0}
+.sum b{font-size:34px;letter-spacing:-.03em;line-height:1;color:var(--y)}
+.sum small{color:#c9c9c3;font-size:13px;display:block}
+.day{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.note{background:var(--pan);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center;margin:10px 0}
+.note p{margin:0;flex:1}
+.note button{background:none;border:0;color:var(--red);font-weight:650;min-height:40px}
+.note.bk{background:var(--y);color:var(--k)}
+.note.bk button{background:var(--k);color:#fff;border-radius:10px;padding:0 12px;min-height:40px}
+.f{display:grid;gap:6px;margin-bottom:12px}
+.f>label{font-size:14px;color:var(--mut);font-weight:600}
+input,select,textarea{font-size:16px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--pan);width:100%;display:block}
+textarea{min-height:70px;resize:vertical}
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;text-align:left}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--y);border-color:var(--k)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+<section id="v-list" class="view" hidden>
+  <div class="wrap pad">
+    <div class="mnav"><button class="ib" data-act="mprev" aria-label="Vorheriger Monat">‹</button><h2 id="lMonth"></h2><button class="ib" data-act="mnext" aria-label="Nächster Monat">›</button></div>
+    <div class="sum"><div><small>Summe</small><b class="num" id="lTot">0:00</b></div><div style="text-align:right"><small id="lDec"></small><small id="lDays"></small></div></div>
+    <div class="two"><select id="lSite" aria-label="Nach Baustelle filtern"></select><button class="btn go" data-act="manual">+ Eintrag</button></div>
+    <div id="lSample"></div>
+    <div id="lList"></div>
+  </div>
+</section>
+
+<style>
+.card{background:var(--pan);border-radius:16px;padding:14px 14px 4px;margin:14px 0}
+.card h3{margin:0 0 10px;font-size:17px}
+.card input,.card select,.card textarea{background:var(--bg)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--k)}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 12px}
+.card .acts{margin:4px 0 12px}
+.card .ghost{background:var(--bg)}
+.card .btn{padding:0 12px}
+.tag{font-size:13px;color:var(--mut)}
+</style>
+<section id="v-sites" class="view" hidden>
+  <div class="wrap pad">
+    <h2>Baustellen</h2>
+    <form class="card" id="siteForm">
+      <div class="f"><label for="nsName">Neue Baustelle</label><input id="nsName" placeholder="z. B. Neubau Huber, Rosenweg 4" autocomplete="off"></div>
+      <div class="f"><label for="nsClient">Kunde (optional)</label><input id="nsClient" placeholder="z. B. Familie Huber" autocomplete="off"></div>
+      <div class="acts"><button class="btn go" type="submit">Hinzufügen</button></div>
+    </form>
+    <div id="sList"></div>
+  </div>
+</section>
+
+<section id="v-export" class="view" hidden>
+  <div class="wrap pad">
+    <h2>Export</h2>
+    <div class="card">
+      <h3>Stundennachweis als PDF</h3>
+      <div class="f"><label for="xMode">Zeitraum</label><select id="xMode"><option value="month">Ganzer Monat</option><option value="range">Eigener Zeitraum</option></select></div>
+      <div class="f" id="xMonthF"><label for="xMonth">Monat</label><input type="month" id="xMonth"></div>
+      <div class="two" id="xRangeF" hidden><div class="f"><label for="xFrom">Von</label><input type="date" id="xFrom"></div><div class="f"><label for="xTo">Bis</label><input type="date" id="xTo"></div></div>
+      <div class="f"><label for="xSite">Baustelle</label><select id="xSite"></select></div>
+      <label class="chk"><input type="checkbox" id="xNotes"> Tätigkeit / Notizen mitdrucken</label>
+      <label class="chk"><input type="checkbox" id="xBySite"> Summe je Baustelle</label>
+      <label class="chk"><input type="checkbox" id="xSign"> Unterschriftsfelder</label>
+      <p class="hint num" id="xInfo"></p>
+      <div class="acts"><button class="btn go xl" data-act="pdf">PDF erstellen</button></div>
+      <div class="acts"><button class="btn ghost" data-act="csv">Als CSV (Excel)</button></div>
+    </div>
+    <div class="card">
+      <h3>Deine Angaben für den Nachweis</h3>
+      <div class="f"><label for="xName">Name</label><input id="xName" autocomplete="name" placeholder="Vor- und Nachname"></div>
+      <div class="f"><label for="xCompany">Firma / Arbeitgeber</label><input id="xCompany" autocomplete="organization" placeholder="optional"></div>
+    </div>
+    <div class="card">
+      <h3>Datensicherung</h3>
+      <p class="hint" id="xStore">Deine Zeiten liegen nur auf diesem iPhone. Beim Backup im Teilen-Menü „In Dateien sichern“ → iCloud Drive wählen – das iPhone merkt sich den Ordner.</p>
+      <p class="num" id="xLast" style="font-weight:650;margin:0 0 10px"></p>
+      <div class="f"><label for="xRemind">An Backup erinnern</label><select id="xRemind"><option value="7">Jede Woche</option><option value="14">Alle 2 Wochen</option><option value="30">Jeden Monat</option><option value="0">Nie</option></select></div>
+      <div class="acts"><button class="btn go" data-act="backup">Backup speichern</button><button class="btn ghost" data-act="restore">Backup laden</button></div>
+      <input type="file" id="xFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:light-dark(#f7f7f5,#191919);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{background:none;border:0;color:var(--mut);font-size:11px;font-weight:600;min-height:58px;display:grid;justify-items:center;align-content:center;gap:3px;cursor:pointer;position:relative}
+.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=true]{color:var(--ink)}
+.tabs button[aria-current=true]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--y)}
+#ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
+#ov.open{display:flex}
+#sheet{background:var(--bg);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;overscroll-behavior:contain}
+#sheet h3{margin:0 0 14px;font-size:20px}
+#sheet p{margin:0 0 14px}
+.calc{font-weight:700;font-size:18px}
+.warn{color:var(--red);font-size:14px;font-weight:600}
+.prow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prow input{width:76px;flex:none}
+.prow .chip{padding:0 12px}
+.prow .chip{min-height:44px;color:var(--ink);border-color:var(--line);background:var(--pan)}
+.prow .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vcol{flex-direction:column}
+.vcol .btn{flex:none;width:100%}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:30;background:var(--k);color:#fff;border-radius:14px;padding:10px 14px;font-size:15px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast button{background:none;border:0;color:var(--y);font-weight:700;min-height:36px}
+body.lock #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 12px)}
+</style>
+<nav class="tabs" aria-label="Bereiche"><div class="wrap">
+  <button data-act="tab" data-t="clock" aria-current="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></svg>Stempeln</button>
+  <button data-act="tab" data-t="list"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8 14h3M8 17h6"/></svg>Einträge</button>
+  <button data-act="tab" data-t="sites"><svg viewBox="0 0 24 24"><path d="M2.5 12 12 4l9.5 8M5.5 10v10h13V10M12 4v16M5.5 15 12 9l6.5 6"/></svg>Baustellen</button>
+  <button data-act="tab" data-t="export"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>Export</button>
+</div></nav>
+<div id="ov"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const KEY = 'zeiterfassung.v1';
+const EMBED = false;
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WDL = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MON = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const t2m = t => { const [h,m] = String(t).split(':').map(Number); return h*60 + m; };
+const fh = m => { const s = m < 0 ? '-' : ''; m = Math.abs(Math.round(m)); return s + Math.floor(m/60) + ':' + pad(m%60); };
+const fhms = ms => { const t = Math.max(0, Math.floor(ms/1000)); return Math.floor(t/3600) + ':' + pad(Math.floor(t/60)%60) + ':' + pad(t%60); };
+const fdec = m => (m/60).toFixed(2).replace('.', ',');
+const fdate = s => { const d = pd(s); return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const span = e => { if (!e.start || !e.end) return 0; let d = t2m(e.end) - t2m(e.start); if (d < 0) d += 1440; return d; };
+const dur = e => Math.max(0, span(e) - (+e.pause || 0));
+const byTime = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let storageOk = true;
+function load() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { storageOk = false; return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch (e) { storageOk = false; } }
+function norm(d) {
+  d = d && typeof d === 'object' ? d : {};
+  return { v: 1, entries: Array.isArray(d.entries) ? d.entries : [], sites: Array.isArray(d.sites) ? d.sites : [],
+    settings: Object.assign({ name: '', company: '', site: '', notes: true, bysite: true, sign: true, hideTip: false, lastBackup: 0, remind: 7, snooze: 0 }, d.settings || {}),
+    run: d.run && d.run.start ? d.run : null };
+}
+let S = norm(load());
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+const site = id => S.sites.find(s => s.id === id);
+const siteName = id => (site(id) || {}).name || '';
+const activeSites = () => S.sites.filter(s => !s.archived);
+const now = () => Date.now();
+const runPause = (t = now()) => S.run ? (S.run.pauseMs || 0) + (S.run.pauseStart ? t - S.run.pauseStart : 0) : 0;
+const runNet = (t = now()) => S.run ? Math.max(0, t - S.run.start - runPause(t)) : 0;
+const sumMin = list => list.reduce((a, e) => a + dur(e), 0);
+
+/* ---------- Ansicht wechseln ---------- */
+let tab = 'clock';
+let lm = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
+function show(t) {
+  tab = t;
+  document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== 'v-' + t);
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === t));
+  if (t === 'export') { fillExport(); loadLibs().catch(() => {}); }
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- Stempeluhr ---------- */
+function renderClock() {
+  const t = now(), today = ds(new Date());
+  const run = S.run, paused = run && run.pauseStart;
+  const ck = $('#clock');
+  ck.classList.toggle('on', !!run && !paused); ck.classList.toggle('pz', !!paused);
+  const todays = S.entries.filter(e => e.date === today).sort(byTime);
+  const todayMin = sumMin(todays);
+  if (run) {
+    $('#cStatus').textContent = paused ? 'Pause seit ' + hm(new Date(run.pauseStart)) : 'Eingestempelt seit ' + hm(new Date(run.start));
+    $('#cBig').textContent = fhms(runNet(t));
+    const p = Math.round(runPause(t) / 60000);
+    $('#cSub').textContent = 'Beginn ' + hm(new Date(run.start)) + (p ? ' · Pause ' + fh(p) : '') + (todayMin ? ' · heute schon ' + fh(todayMin) : '');
+  } else {
+    $('#cStatus').textContent = 'Nicht eingestempelt';
+    $('#cBig').textContent = fh(todayMin);
+    $('#cSub').textContent = 'heute gearbeitet';
+  }
+  const sel = run ? run.site : S.settings.site;
+  $('#cSites').innerHTML = activeSites().map(s => `<button class="chip" data-act="site" data-id="${esc(s.id)}" aria-pressed="${s.id === sel}">${esc(s.name)}</button>`).join('')
+    + `<button class="chip add" data-act="newsite">+ Baustelle</button>`;
+  $('#cActs').innerHTML = !run
+    ? `<button class="btn k xl" data-act="in">Einstempeln</button>`
+    : `<button class="btn line xl" data-act="pause">${paused ? 'Weiter' : 'Pause'}</button><button class="btn k xl" data-act="out">Ausstempeln</button>`;
+
+  const d = new Date(); const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  const wk = ds(mon), mk = today.slice(0, 7);
+  const live = run ? runNet(t) / 60000 : 0;
+  $('#sWeek').textContent = fh(sumMin(S.entries.filter(e => e.date >= wk && e.date <= today)) + live);
+  $('#sMonL').textContent = MON[d.getMonth()];
+  $('#sMon').textContent = fh(sumMin(S.entries.filter(e => e.date.startsWith(mk))) + live);
+
+  $('#cBackup').innerHTML = backupDue() ? `<div class="note bk"><p>${esc(backupAgo())}</p><button data-act="backup">Jetzt sichern</button></div>` : '';
+  let h = '';
+  if (run) h += `<div class="row" style="cursor:default"><span class="l"><b class="num">${hm(new Date(run.start))} – läuft</b><span class="s">${esc(siteName(run.site) || 'ohne Baustelle')}</span></span><span class="r num live" id="cLive">${fh(runNet(t) / 60000)}</span></div>`;
+  h += todays.map(rowHtml).join('');
+  $('#cToday').innerHTML = h || '<p class="empty">Heute noch nichts erfasst.</p>';
+}
+function rowHtml(e) {
+  const sub = [siteName(e.site), e.note].filter(Boolean).join(' · ');
+  return `<button class="row" data-act="edit" data-id="${esc(e.id)}"><span class="l"><b class="num">${esc(e.start)} – ${esc(e.end)}${t2m(e.end) < t2m(e.start) ? ' (+1)' : ''}</b>${e.pause ? `<span class="tag"> · Pause ${fh(e.pause)}</span>` : ''}<span class="s">${esc(sub || 'ohne Baustelle')}</span></span><span class="r num">${fh(dur(e))}</span></button>`;
+}
+
+function stampIn() {
+  S.run = { start: now(), site: S.settings.site || '', pauseMs: 0, pauseStart: null };
+  save(); render(); toast('Eingestempelt um ' + hm(new Date(S.run.start)));
+}
+function togglePause() {
+  if (!S.run) return;
+  if (S.run.pauseStart) { S.run.pauseMs = (S.run.pauseMs || 0) + now() - S.run.pauseStart; S.run.pauseStart = null; toast('Weiter geht’s'); }
+  else { S.run.pauseStart = now(); toast('Pause gestartet'); }
+  save(); render();
+}
+function runDraft(t = now()) {
+  const st = new Date(S.run.start), en = new Date(t);
+  return { date: ds(st), start: hm(st), end: hm(en), pause: Math.round(runPause(t) / 60000), site: S.run.site || '', note: '' };
+}
+function stampOut() { if (S.run) editEntry(runDraft(), true); }
+function selectSite(id) {
+  if (!S.run) { S.settings.site = S.settings.site === id ? '' : id; save(); render(); return; }
+  if (S.run.site === id) return;
+  const n = siteName(id);
+  ask('Baustelle wechseln?', `Du bist gerade auf „${esc(siteName(S.run.site) || 'ohne Baustelle')}“ eingestempelt.`, [
+    { label: 'Ab jetzt auf „' + esc(n) + '“ stempeln', cls: 'go', fn: () => {
+      const d = runDraft();
+      if (dur(d) > 0) S.entries.push({ ...d, id: uid() });
+      S.run = { start: now(), site: id, pauseMs: 0, pauseStart: null };
+      S.settings.site = id; save(); render(); toast('Gewechselt auf ' + n);
+    } },
+    { label: 'Nur Baustelle ändern', cls: 'ghost', fn: () => { S.run.site = id; S.settings.site = id; save(); render(); } },
+    { label: 'Abbrechen', cls: 'ghost' }
+  ]);
+}
+
+/* ---------- Eintrag bearbeiten ---------- */
+function siteOptions(sel) {
+  const list = S.sites.filter(s => !s.archived || s.id === sel);
+  return `<option value="">– ohne Baustelle –</option>` + list.map(s => `<option value="${esc(s.id)}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('') + `<option value="__new">+ Neue Baustelle …</option>`;
+}
+function defaults() {
+  const last = [...S.entries].sort(byTime).pop();
+  return { date: ds(new Date()), start: last ? last.start : '07:00', end: last ? last.end : '16:00', pause: last ? last.pause : 30, site: S.settings.site || '', note: '' };
+}
+function editEntry(e, fromRun) {
+  const isNew = !e.id;
+  openSheet(`<h3>${fromRun ? 'Ausstempeln – kurz prüfen' : isNew ? 'Eintrag nachtragen' : 'Eintrag bearbeiten'}</h3>
+  <div class="f"><label for="eD">Datum</label><input type="date" id="eD" value="${esc(e.date)}"></div>
+  <div class="two"><div class="f"><label for="eS">Beginn</label><input type="time" id="eS" value="${esc(e.start)}"></div><div class="f"><label for="eE">Ende</label><input type="time" id="eE" value="${esc(e.end)}"></div></div>
+  <div class="f"><label for="eP">Pause in Minuten</label><div class="prow"><input type="number" id="eP" inputmode="numeric" min="0" step="5" value="${+e.pause || 0}">${[0, 15, 30, 45, 60].map(v => `<button type="button" class="chip" data-p="${v}">${v}</button>`).join('')}</div></div>
+  <div class="f"><label for="eB">Baustelle</label><select id="eB">${siteOptions(e.site)}</select><input id="eNew" placeholder="Name der neuen Baustelle" hidden></div>
+  <div class="f"><label for="eN">Tätigkeit / Notiz</label><textarea id="eN" rows="2" placeholder="z. B. Abbund, Aufrichten, Dachlatten">${esc(e.note || '')}</textarea></div>
+  <p class="calc num" id="eC"></p><p class="warn" id="eW" hidden></p>
+  <div class="acts vcol"><button class="btn go xl" id="eOk">${fromRun ? 'Ausstempeln & speichern' : 'Speichern'}</button><button class="btn ghost" id="eNo">${fromRun ? 'Zurück, weiter eingestempelt' : 'Abbrechen'}</button>${isNew ? '' : '<button class="btn del" id="eDel">Löschen</button>'}</div>`);
+  const val = () => ({ date: $('#eD').value, start: $('#eS').value, end: $('#eE').value, pause: Math.max(0, Math.round(+$('#eP').value || 0)), site: $('#eB').value, note: $('#eN').value.trim() });
+  const upd = () => {
+    const v = val(); const sp = span(v);
+    document.querySelectorAll('.prow .chip').forEach(c => c.setAttribute('aria-pressed', +c.dataset.p === v.pause));
+    $('#eNew').hidden = v.site !== '__new';
+    $('#eC').textContent = v.start && v.end ? 'Arbeitszeit ' + fh(dur(v)) + ' Std.' + (t2m(v.end) < t2m(v.start) ? ' (über Mitternacht)' : '') : '';
+    const w = [];
+    if (fromRun && S.run && now() - S.run.start > 86400000) w.push('Länger als 24 Std. eingestempelt – bitte Zeiten prüfen.');
+    if (v.start && v.end && v.pause >= sp && sp > 0) w.push('Pause ist länger als die Arbeitszeit.');
+    if (v.date && v.start && v.end) {
+      const a = t2m(v.start), b = a + sp;
+      const hit = S.entries.filter(x => x.id !== e.id && x.date === v.date && t2m(x.start) < b && t2m(x.start) + span(x) > a);
+      if (hit.length) w.push('Überschneidet sich mit ' + hit.map(x => x.start + '–' + x.end).join(', ') + '.');
+    }
+    $('#eW').hidden = !w.length; $('#eW').textContent = w.join(' ');
+  };
+  upd();
+  $('#sheet').addEventListener('input', upd);
+  $('#sheet').addEventListener('change', upd);
+  document.querySelectorAll('.prow .chip').forEach(c => c.onclick = () => { $('#eP').value = c.dataset.p; upd(); });
+  $('#eNo').onclick = closeSheet;
+  $('#eOk').onclick = () => {
+    const v = val();
+    if (!v.date || !v.start || !v.end) return toast('Bitte Datum, Beginn und Ende eintragen');
+    if (v.start === v.end) return toast('Beginn und Ende sind gleich');
+    if (v.site === '__new') {
+      const n = $('#eNew').value.trim();
+      if (!n) return toast('Bitte Namen der Baustelle eingeben');
+      const s = { id: uid(), name: n, client: '', archived: false }; S.sites.push(s); v.site = s.id;
+    }
+    if (isNew) S.entries.push({ ...v, id: uid() });
+    else Object.assign(S.entries.find(x => x.id === e.id), v);
+    if (fromRun) S.run = null;
+    if (v.site) S.settings.site = v.site;
+    save(); closeSheet(); render();
+    toast(fromRun ? 'Ausgestempelt · ' + fh(dur(v)) + ' Std.' : 'Gespeichert');
+    if (fromRun && backupDue()) setTimeout(remindBackup, 500);
+  };
+  if (!isNew) $('#eDel').onclick = () => {
+    const i = S.entries.findIndex(x => x.id === e.id); if (i < 0) return;
+    const [gone] = S.entries.splice(i, 1); save(); closeSheet(); render();
+    toast('Eintrag gelöscht', 'Rückgängig', () => { S.entries.push(gone); save(); render(); });
+  };
+}
+
+/* ---------- Einträge-Liste ---------- */
+function renderList() {
+  const mk = `${lm.y}-${pad(lm.m + 1)}`;
+  $('#lMonth').textContent = MON[lm.m] + ' ' + lm.y;
+  const fs = $('#lSite'); const cur = fs.value;
+  fs.innerHTML = `<option value="">Alle Baustellen</option>` + S.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}${s.archived ? ' (archiviert)' : ''}</option>`).join('');
+  fs.value = S.sites.some(s => s.id === cur) ? cur : '';
+  const list = S.entries.filter(e => e.date.startsWith(mk) && (!fs.value || e.site === fs.value)).sort(byTime);
+  const tot = sumMin(list), days = new Set(list.map(e => e.date)).size;
+  $('#lTot').textContent = fh(tot) + ' Std.';
+  $('#lDec').textContent = fdec(tot) + ' Std. dezimal';
+  $('#lDays').textContent = days + (days === 1 ? ' Arbeitstag' : ' Arbeitstage');
+  const hasSample = S.entries.some(e => e.sample);
+  $('#lSample').innerHTML = hasSample ? `<div class="note"><p>Beispieldaten sind geladen.</p><button data-act="unsample">Entfernen</button></div>` : '';
+  if (!list.length) {
+    $('#lList').innerHTML = `<p class="empty">Keine Einträge in diesem Monat.</p>` + (!S.entries.length && !S.run ? `<button class="btn ghost" data-act="sample" style="width:100%">Beispieldaten zum Ausprobieren laden</button>` : '');
+    return;
+  }
+  const groups = {};
+  list.forEach(e => (groups[e.date] ||= []).push(e));
+  $('#lList').innerHTML = Object.keys(groups).sort().reverse().map(k => {
+    const d = pd(k);
+    return `<div class="day"><span>${WDL[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span><span class="num">${fh(sumMin(groups[k]))}</span></div>` + groups[k].map(rowHtml).join('');
+  }).join('');
+}
+
+/* ---------- Baustellen ---------- */
+function renderSites() {
+  const mk = ds(new Date()).slice(0, 7);
+  const item = s => {
+    const all = S.entries.filter(e => e.site === s.id);
+    const m = sumMin(all.filter(e => e.date.startsWith(mk)));
+    return `<button class="row" data-act="siteedit" data-id="${esc(s.id)}"><span class="l"><b>${esc(s.name)}</b><span class="s">${esc(s.client || 'kein Kunde eingetragen')}</span></span><span class="r num" style="text-align:right">${fh(sumMin(all))}<span class="s" style="font-weight:400">${fh(m)} im ${MON[new Date().getMonth()]}</span></span></button>`;
+  };
+  const act = activeSites(), arc = S.sites.filter(s => s.archived);
+  $('#sList').innerHTML = (act.length ? act.map(item).join('') : '<p class="empty">Noch keine Baustellen angelegt.</p>')
+    + (arc.length ? `<h2>Archiv</h2>` + arc.map(item).join('') : '');
+}
+function editSite(id) {
+  const s = site(id); if (!s) return;
+  const used = S.entries.some(e => e.site === id) || (S.run && S.run.site === id);
+  openSheet(`<h3>Baustelle bearbeiten</h3>
+  <div class="f"><label for="sN">Name</label><input id="sN" value="${esc(s.name)}"></div>
+  <div class="f"><label for="sK">Kunde</label><input id="sK" value="${esc(s.client || '')}"></div>
+  <label class="chk"><input type="checkbox" id="sA"${s.archived ? ' checked' : ''}> Archiviert (erscheint nicht mehr zur Auswahl)</label>
+  <div class="acts vcol"><button class="btn go" id="sOk">Speichern</button><button class="btn ghost" id="sNo">Abbrechen</button>${used ? '' : '<button class="btn del" id="sDel">Löschen</button>'}</div>`);
+  $('#sNo').onclick = closeSheet;
+  $('#sOk').onclick = () => {
+    const n = $('#sN').value.trim(); if (!n) return toast('Name fehlt');
+    s.name = n; s.client = $('#sK').value.trim(); s.archived = $('#sA').checked;
+    if (s.archived && S.settings.site === id) S.settings.site = '';
+    save(); closeSheet(); render(); toast('Gespeichert');
+  };
+  if (!used) $('#sDel').onclick = () => { S.sites = S.sites.filter(x => x.id !== id); if (S.settings.site === id) S.settings.site = ''; save(); closeSheet(); render(); toast('Baustelle gelöscht'); };
+}
+function newSiteSheet() {
+  openSheet(`<h3>Neue Baustelle</h3>
+  <div class="f"><label for="qN">Name</label><input id="qN" placeholder="z. B. Neubau Huber, Rosenweg 4" autocomplete="off"></div>
+  <div class="f"><label for="qK">Kunde (optional)</label><input id="qK" autocomplete="off"></div>
+  <div class="acts vcol"><button class="btn go" id="qOk">Anlegen & auswählen</button><button class="btn ghost" id="qNo">Abbrechen</button></div>`);
+  $('#qN').focus();
+  $('#qNo').onclick = closeSheet;
+  $('#qOk').onclick = () => {
+    const n = $('#qN').value.trim(); if (!n) return toast('Bitte einen Namen eingeben');
+    const s = { id: uid(), name: n, client: $('#qK').value.trim(), archived: false }; S.sites.push(s);
+    if (S.run) S.run.site = s.id; S.settings.site = s.id;
+    save(); closeSheet(); render(); toast('Baustelle angelegt');
+  };
+}
+$('#siteForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const n = $('#nsName').value.trim(); if (!n) return toast('Bitte einen Namen eingeben');
+  S.sites.push({ id: uid(), name: n, client: $('#nsClient').value.trim(), archived: false });
+  $('#nsName').value = ''; $('#nsClient').value = '';
+  save(); render(); toast('Baustelle angelegt');
+});
+
+/* ---------- Beispieldaten ---------- */
+function loadSample() {
+  const sites = [
+    { id: 'demo1', name: 'Neubau Huber, Rosenweg 4', client: 'Familie Huber', archived: false, sample: true },
+    { id: 'demo2', name: 'Dachsanierung Lindenstraße 12', client: 'Bau Maier GmbH', archived: false, sample: true },
+    { id: 'demo3', name: 'Carport Schneider', client: 'Herr Schneider', archived: false, sample: true }];
+  const notes = ['Abbund Sparren', 'Aufrichten Dachstuhl', 'Konterlattung und Lattung', 'Pfetten gesetzt', 'Schalung', 'Material geholt, Abbund', 'Dachfenster eingebaut', 'Pfosten und Kopfbänder'];
+  const t = new Date(), start = new Date(t.getFullYear(), t.getMonth() - 1, 1), out = [];
+  let r = 7;
+  const rnd = n => (r = (r * 9301 + 49297) % 233280) % n;
+  for (let d = new Date(start); d < new Date(t.getFullYear(), t.getMonth(), t.getDate()); d.setDate(d.getDate() + 1)) {
+    const w = d.getDay(); if (w === 0 || w === 6) continue;
+    const s = 405 + rnd(4) * 15, e = (w === 5 ? 840 : 960) + rnd(5) * 15;
+    const sid = sites[rnd(10) < 6 ? 0 : rnd(2) + 1].id;
+    out.push({ id: uid() + out.length, date: ds(d), start: fh(s).padStart(5, '0'), end: fh(e).padStart(5, '0'), pause: w === 5 ? 30 : 45, site: sid, note: notes[rnd(notes.length)], sample: true });
+  }
+  S.sites.push(...sites); S.entries.push(...out);
+  save(); render(); toast(out.length + ' Beispiel-Einträge geladen');
+}
+function removeSample() {
+  S.entries = S.entries.filter(e => !e.sample);
+  S.sites = S.sites.filter(s => !s.sample || S.entries.some(e => e.site === s.id));
+  if (!site(S.settings.site)) S.settings.site = '';
+  save(); render(); toast('Beispieldaten entfernt');
+}
+
+/* ---------- Export ---------- */
+const xEls = ['xMode', 'xMonth', 'xFrom', 'xTo', 'xSite', 'xNotes', 'xBySite', 'xSign', 'xName', 'xCompany', 'xRemind'];
+function fillExport() {
+  const st = S.settings, t = new Date();
+  $('#xMonth').value ||= ds(t).slice(0, 7);
+  $('#xFrom').value ||= ds(new Date(t.getFullYear(), t.getMonth(), 1));
+  $('#xTo').value ||= ds(t);
+  const cur = $('#xSite').value;
+  $('#xSite').innerHTML = `<option value="">Alle Baustellen</option>` + S.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('#xSite').value = S.sites.some(s => s.id === cur) ? cur : '';
+  $('#xNotes').checked = st.notes; $('#xBySite').checked = st.bysite; $('#xSign').checked = st.sign;
+  $('#xName').value = st.name; $('#xCompany').value = st.company;
+  $('#xRemind').value = String(st.remind); backupInfo();
+  if (EMBED) $('#xStore').textContent = 'Vorschau: Hier werden die Zeiten nur vorläufig gespeichert. Für den Alltag die App auf den Home-Bildschirm legen und regelmäßig ein Backup speichern.';
+  else if (!storageOk) $('#xStore').textContent = 'Achtung: Dieser Browser erlaubt gerade kein Speichern. Bitte nicht im privaten Modus öffnen.';
+  xInfo();
+}
+function xRange() {
+  if ($('#xMode').value === 'month') {
+    const [y, m] = ($('#xMonth').value || ds(new Date()).slice(0, 7)).split('-').map(Number);
+    return { from: ds(new Date(y, m - 1, 1)), to: ds(new Date(y, m, 0)), label: MON[m - 1] + ' ' + y, site: $('#xSite').value };
+  }
+  let a = $('#xFrom').value, b = $('#xTo').value; if (a > b) [a, b] = [b, a];
+  return { from: a, to: b, label: fdate(a) + ' bis ' + fdate(b), site: $('#xSite').value };
+}
+const xList = R => S.entries.filter(e => e.date >= R.from && e.date <= R.to && (!R.site || e.site === R.site)).sort(byTime);
+function xInfo() {
+  $('#xMonthF').hidden = $('#xMode').value !== 'month'; $('#xRangeF').hidden = $('#xMode').value === 'month';
+  const R = xRange(); const l = xList(R);
+  $('#xInfo').textContent = l.length ? `${l.length} Einträge · ${fh(sumMin(l))} Std. (${fdec(sumMin(l))})` : 'Keine Einträge in diesem Zeitraum.';
+}
+xEls.forEach(id => $('#' + id).addEventListener('change', () => {
+  const st = S.settings;
+  st.notes = $('#xNotes').checked; st.bysite = $('#xBySite').checked; st.sign = $('#xSign').checked;
+  st.name = $('#xName').value.trim(); st.company = $('#xCompany').value.trim();
+  st.remind = +$('#xRemind').value; st.snooze = 0;
+  save(); xInfo(); renderClock();
+}));
+const fileSafe = s => s.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim();
+function fileBase(R) {
+  return fileSafe(['Stundennachweis', R.label.replace(/\./g, '-'), R.site ? siteName(R.site) : '', S.settings.name].filter(Boolean).join(' '));
+}
+
+let libP = null;
+const libsReady = () => !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable);
+function loadOne(srcs, ok) {
+  return srcs.reduce((p, src) => p.catch(() => new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = () => ok() ? res() : rej(); s.onerror = rej; document.head.appendChild(s);
+  })), Promise.reject());
+}
+function loadLibs() {
+  if (libsReady()) return Promise.resolve();
+  return libP ||= loadOne(['jspdf.umd.min.js', 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'], () => !!window.jspdf)
+    .then(() => loadOne(['jspdf.plugin.autotable.min.js', 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js'], libsReady))
+    .catch(e => { libP = null; throw e; });
+}
+
+function buildPdf(R, list) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 15, st = S.settings;
+  const tot = sumMin(list), days = new Set(list.map(e => e.date)).size, pz = list.reduce((a, e) => a + (+e.pause || 0), 0);
+  doc.setFillColor(242, 195, 0); doc.rect(0, 0, W, 5, 'F');
+  doc.setTextColor(21, 21, 21); doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.text('Stundennachweis', M, 19);
+  doc.setFontSize(10);
+  const info = [['Name', st.name || '-'], ['Firma', st.company || '-'], ['Zeitraum', `${fdate(R.from)} bis ${fdate(R.to)}`], ['Baustelle', R.site ? siteName(R.site) + (site(R.site) && site(R.site).client ? ' (' + site(R.site).client + ')' : '') : 'Alle']];
+  let y = 28;
+  info.forEach(([k, v]) => { doc.setFont('helvetica', 'bold'); doc.text(k + ':', M, y); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(String(v), 92)[0], M + 22, y); y += 5.4; });
+  const bx = W - M - 62;
+  doc.setFillColor(21, 21, 21); doc.roundedRect(bx, 23, 62, 24, 2, 2, 'F');
+  doc.setTextColor(242, 195, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('GESAMT', bx + 5, 29.5);
+  doc.setTextColor(255, 255, 255); doc.setFontSize(18); doc.text(fh(tot) + ' Std.', bx + 5, 38);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.text(`${fdec(tot)} Std. dezimal · ${days} ${days === 1 ? 'Tag' : 'Tage'}`, bx + 5, 43.5);
+  doc.setTextColor(21, 21, 21);
+
+  const notes = st.notes, showSite = !R.site;
+  const head = ['Datum', 'Tag'].concat(showSite ? ['Baustelle'] : [], ['Beginn', 'Ende', 'Pause', 'Std.'], notes ? ['Tätigkeit / Notiz'] : []);
+  const body = list.map(e => {
+    const d = pd(e.date);
+    return [fdate(e.date), WD[d.getDay()]].concat(showSite ? [siteName(e.site) || '-'] : [], [e.start, e.end + (t2m(e.end) < t2m(e.start) ? ' (+1)' : ''), e.pause ? fh(e.pause) : '-', fh(dur(e))], notes ? [e.note || ''] : []);
+  });
+  const lead = head.length - (notes ? 3 : 2);
+  const foot = [{ content: `Summe (${list.length} Einträge, ${days} ${days === 1 ? 'Tag' : 'Tage'})`, colSpan: lead }, fh(pz), fh(tot)].concat(notes ? [fdec(tot) + ' Std. dezimal'] : []);
+  const cs = {}; const ix = n => head.indexOf(n);
+  cs[ix('Datum')] = { cellWidth: 20 }; cs[ix('Tag')] = { cellWidth: 9 };
+  ['Beginn', 'Ende'].forEach(n => cs[ix(n)] = { cellWidth: 14.5, halign: 'center' });
+  cs[ix('Pause')] = { cellWidth: 13, halign: 'right' }; cs[ix('Std.')] = { cellWidth: 14, halign: 'right', fontStyle: 'bold' };
+  if (showSite) cs[ix('Baustelle')] = { cellWidth: notes ? 45 : 'auto' };
+  doc.autoTable({
+    startY: 54, head: [head], body, foot: [foot], showFoot: 'lastPage', theme: 'grid',
+    margin: { left: M, right: M, top: 16, bottom: 18 },
+    styles: { font: 'helvetica', fontSize: 8.6, cellPadding: { top: 1.3, bottom: 1.3, left: 1.6, right: 1.6 }, lineColor: [214, 214, 208], lineWidth: 0.2, textColor: [21, 21, 21], valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: [21, 21, 21], textColor: [255, 255, 255], fontStyle: 'bold' },
+    footStyles: { fillColor: [242, 195, 0], textColor: [21, 21, 21], fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [246, 246, 243] },
+    columnStyles: cs
+  });
+  y = doc.lastAutoTable.finalY;
+
+  if (st.bysite && showSite) {
+    const per = {};
+    list.forEach(e => { const k = e.site || ''; per[k] = (per[k] || 0) + dur(e); });
+    const keys = Object.keys(per);
+    if (keys.length > 1) {
+      if (y + 20 + keys.length * 7 > H - 20) { doc.addPage(); y = 16; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text('Stunden je Baustelle', M, y + 10);
+      doc.autoTable({
+        startY: y + 13, head: [['Baustelle', 'Kunde', 'Std.', 'dezimal']],
+        body: keys.sort((a, b) => per[b] - per[a]).map(k => [siteName(k) || 'ohne Baustelle', (site(k) || {}).client || '', fh(per[k]), fdec(per[k])]),
+        theme: 'grid', margin: { left: M, right: M, bottom: 18 }, tableWidth: 140,
+        styles: { fontSize: 8.6, cellPadding: { top: 1.3, bottom: 1.3, left: 1.6, right: 1.6 }, lineColor: [214, 214, 208], lineWidth: 0.2, textColor: [21, 21, 21] },
+        headStyles: { fillColor: [21, 21, 21], textColor: [255, 255, 255] },
+        columnStyles: { 2: { halign: 'right', fontStyle: 'bold', cellWidth: 18 }, 3: { halign: 'right', cellWidth: 18 } }
+      });
+      y = doc.lastAutoTable.finalY;
+    }
+  }
+  if (st.sign) {
+    if (y + 27 > H - 15) { doc.addPage(); y = 16; }
+    const ly = y + 22; doc.setDrawColor(21, 21, 21); doc.setLineWidth(0.3);
+    doc.line(M, ly, M + 78, ly); doc.line(W - M - 78, ly, W - M, ly);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90, 90, 86);
+    doc.text('Datum, Unterschrift Mitarbeiter', M, ly + 4.5); doc.text('Datum, Unterschrift Arbeitgeber', W - M - 78, ly + 4.5);
+  }
+  const n = doc.internal.getNumberOfPages(), made = fdate(ds(new Date()));
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120, 120, 116);
+    doc.text('Erstellt am ' + made + (st.name ? ' · ' + st.name : ''), M, H - 9);
+    doc.text(`Seite ${i} von ${n}`, W - M, H - 9, { align: 'right' });
+  }
+  return doc.output('blob');
+}
+
+const dlP = Promise.resolve(null);
+async function deliver(blob, name, mime, again, onDone) {
+  const done = () => { onDone && onDone(); };
+  if (EMBED) {
+    const dl = await Promise.race([dlP, sleep(4000).then(() => null)]);
+    if (dl) {
+      try { await dl.save({ filename: name, data: blob }); done(); return; }
+      catch (e) {
+        const c = e && e.code;
+        if (c === 'declined') return;
+        if (c === 'rate_limited') return toast('Bitte kurz warten und nochmal tippen');
+        if (c === 'host_unavailable') return toast('Speichern geht hier nicht – bitte im Browser öffnen');
+      }
+    }
+  }
+  const file = new File([blob], name, { type: mime });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); done(); return; }
+    catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (e && e.name === 'NotAllowedError' && !again) {
+        return ask('Datei ist fertig', esc(name), [{ label: 'Teilen / Sichern', cls: 'go', fn: () => deliver(blob, name, mime, true, onDone) }, { label: 'Schließen', cls: 'ghost' }]);
+      }
+    }
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  done();
+}
+async function doPdf() {
+  const R = xRange(), list = xList(R);
+  if (!list.length) return toast('Keine Einträge in diesem Zeitraum');
+  if (!libsReady()) {
+    toast('PDF-Modul wird geladen …');
+    try { await loadLibs(); } catch (e) { return toast('PDF-Modul nicht geladen – Internet prüfen'); }
+  }
+  let blob;
+  try { blob = buildPdf(R, list); } catch (e) { console.error(e); return toast('PDF konnte nicht erstellt werden'); }
+  await deliver(blob, fileBase(R) + '.pdf', 'application/pdf');
+}
+function doCsv() {
+  const R = xRange(), list = xList(R);
+  if (!list.length) return toast('Keine Einträge in diesem Zeitraum');
+  const q = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['Datum', 'Wochentag', 'Baustelle', 'Kunde', 'Beginn', 'Ende', 'Pause (Min)', 'Arbeitszeit (h:mm)', 'Arbeitszeit (dezimal)', 'Notiz']]
+    .concat(list.map(e => [fdate(e.date), WDL[pd(e.date).getDay()], siteName(e.site), (site(e.site) || {}).client || '', e.start, e.end, e.pause || 0, fh(dur(e)), fdec(dur(e)), e.note || '']));
+  const csv = '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
+  deliver(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fileBase(R) + '.csv', 'text/csv');
+}
+function doBackup() {
+  const json = JSON.stringify({ app: 'zeiterfassung', exported: new Date().toISOString(), ...S }, null, 1);
+  deliver(new Blob([json], { type: 'application/json' }), 'Zeiterfassung Backup ' + ds(new Date()) + '.json', 'application/json', false, () => {
+    S.settings.lastBackup = Date.now(); S.settings.snooze = 0; save(); render(); backupInfo(); toast('Backup gesichert');
+  });
+}
+function backupDue() {
+  const st = S.settings, iv = +st.remind, t = now();
+  const real = S.entries.filter(e => !e.sample);
+  if (!iv || !real.length || st.snooze > t) return false;
+  const ref = st.lastBackup || pd(real.map(e => e.date).sort()[0]).getTime();
+  return t - ref > iv * 86400000;
+}
+function backupAgo() {
+  const lb = S.settings.lastBackup;
+  if (!lb) return 'Noch kein Backup gespeichert';
+  const d = Math.floor((now() - lb) / 86400000);
+  return 'Letztes Backup ' + (d < 1 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen');
+}
+function backupInfo() {
+  const lb = S.settings.lastBackup;
+  $('#xLast').textContent = lb ? 'Letztes Backup: ' + fdate(ds(new Date(lb))) + ', ' + hm(new Date(lb)) + ' Uhr' : 'Noch kein Backup gespeichert.';
+}
+function remindBackup() {
+  ask('Zeit für ein Backup', esc(backupAgo()) + '. Tippe auf „Backup speichern“ und wähle im Teilen-Menü „In Dateien sichern“ → iCloud Drive.', [
+    { label: 'Backup speichern', cls: 'go', fn: doBackup },
+    { label: 'Morgen erinnern', cls: 'ghost', fn: () => { S.settings.snooze = now() + 20 * 3600000; save(); render(); } }]);
+}
+$('#xFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (e) { return toast('Datei ist kein gültiges Backup'); }
+  if (!d || !Array.isArray(d.entries) || !Array.isArray(d.sites)) return toast('Datei ist kein gültiges Backup');
+  ask('Backup laden?', `Im Backup sind ${d.entries.length} Einträge und ${d.sites.length} Baustellen. Die aktuellen Daten (${S.entries.length} Einträge) werden dabei ersetzt.`, [
+    { label: 'Ersetzen und laden', cls: 'go', fn: () => { S = norm(d); save(); fillExport(); render(); toast('Backup geladen'); } },
+    { label: 'Abbrechen', cls: 'ghost' }]);
+});
+
+/* ---------- Dialoge & Hinweise ---------- */
+function openSheet(html) { $('#sheet').innerHTML = html; $('#ov').classList.add('open'); document.body.classList.add('lock'); }
+function closeSheet() { $('#ov').classList.remove('open'); const s = $('#sheet'); const n = s.cloneNode(false); s.replaceWith(n); document.body.classList.remove('lock'); }
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
+function ask(title, html, btns) {
+  openSheet(`<h3>${esc(title)}</h3><p>${html}</p><div class="acts vcol">${btns.map((b, i) => `<button class="btn ${b.cls || 'ghost'}" data-i="${i}">${b.label}</button>`).join('')}</div>`);
+  document.querySelectorAll('#sheet [data-i]').forEach(el => el.onclick = () => { closeSheet(); const f = btns[+el.dataset.i].fn; f && f(); });
+}
+let tt = null;
+function toast(msg, btn, fn) {
+  const t = $('#toast'); t.innerHTML = ''; const s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
+  if (btn) { const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { t.hidden = true; fn(); }; t.appendChild(b); }
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, btn ? 6000 : 2600);
+}
+function band() {
+  const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  let txt = '';
+  if (EMBED) txt = 'Vorschau – Zeiten werden hier nur vorläufig gespeichert.';
+  else if (!standalone && !S.settings.hideTip) txt = 'Tipp: Teilen → „Zum Home-Bildschirm“, dann läuft sie wie eine App.';
+  $('#band').hidden = !txt; $('#bandTxt').textContent = txt;
+}
+$('#bandX').onclick = () => { S.settings.hideTip = true; save(); $('#band').hidden = true; };
+
+/* ---------- Klicks ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'tab') show(b.dataset.t);
+  else if (a === 'in') stampIn();
+  else if (a === 'pause') togglePause();
+  else if (a === 'out') stampOut();
+  else if (a === 'site') selectSite(id);
+  else if (a === 'newsite') newSiteSheet();
+  else if (a === 'manual') editEntry(defaults());
+  else if (a === 'edit') { const x = S.entries.find(q => q.id === id); if (x) editEntry({ ...x }); }
+  else if (a === 'mprev' || a === 'mnext') { const d = new Date(lm.y, lm.m + (a === 'mnext' ? 1 : -1), 1); lm = { y: d.getFullYear(), m: d.getMonth() }; renderList(); }
+  else if (a === 'sample') loadSample();
+  else if (a === 'unsample') removeSample();
+  else if (a === 'siteedit') editSite(id);
+  else if (a === 'pdf') doPdf();
+  else if (a === 'csv') doCsv();
+  else if (a === 'backup') doBackup();
+  else if (a === 'restore') $('#xFile').click();
+});
+$('#lSite').addEventListener('change', renderList);
+
+function render() {
+  const d = new Date();
+  $('#hdate').textContent = WD[d.getDay()] + ', ' + fdate(ds(d));
+  renderClock();
+  if (tab === 'list') renderList();
+  if (tab === 'sites') renderSites();
+  if (tab === 'export') xInfo();
+}
+function tick() {
+  if (!S.run || tab !== 'clock' || document.hidden) return;
+  const t = now(), today = ds(new Date()), todayMin = sumMin(S.entries.filter(e => e.date === today));
+  $('#cBig').textContent = fhms(runNet(t));
+  const p = Math.round(runPause(t) / 60000);
+  $('#cSub').textContent = 'Beginn ' + hm(new Date(S.run.start)) + (p ? ' · Pause ' + fh(p) : '') + (todayMin ? ' · heute schon ' + fh(todayMin) : '');
+  if (new Date(t).getSeconds() === 0 || !$('#cLive')) renderClock();
+  else $('#cLive').textContent = fh(runNet(t) / 60000);
+}
+setInterval(tick, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { const fresh = load(); if (fresh) S = norm(fresh); render(); } });
+window.addEventListener('storage', ev => { if (ev.key === KEY) { S = norm(load()); render(); } });
+
+band(); render();
+setTimeout(() => loadLibs().catch(() => {}), 1500);
+if (!EMBED && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+}
+</script>
+</body>
+</html>

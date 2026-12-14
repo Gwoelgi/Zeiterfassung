@@ -1,0 +1,38 @@
+ZEITERFASSUNG – Web-App für den iPhone-Home-Bildschirm
+=======================================================
+
+Die App braucht einmalig eine Internet-Adresse (https), damit Safari sie auf den
+Home-Bildschirm legen kann. Danach läuft sie auch ohne Netz, und alle Zeiten
+bleiben nur auf deinem iPhone gespeichert (es wird nichts hochgeladen).
+
+Einmalig online stellen – kostenlos mit GitHub Pages (am Mac, ca. 10 Minuten)
+---------------------------------------------------------------------------
+1. Auf github.com ein kostenloses Konto anlegen und anmelden.
+2. Oben rechts „+“ → „New repository“. Name z. B.: zeiterfassung
+   „Public“ lassen und „Create repository“ tippen.
+3. Auf „uploading an existing file“ klicken und ALLE Dateien aus diesem Ordner
+   hineinziehen (index.html, sw.js, manifest.json, die drei .png-Bilder und die
+   beiden .js-Dateien von jsPDF). Unten „Commit changes“.
+4. Im Repository: „Settings“ → links „Pages“ → bei „Branch“ „main“ und „/ (root)“
+   wählen → „Save“. Nach 1–2 Minuten steht oben die Adresse, z. B.
+   https://DEINNAME.github.io/zeiterfassung/
+   (Öffentlich ist nur der Programmcode – deine Zeiten liegen nie dort.)
+
+Auf das iPhone holen
+--------------------
+1. Die Adresse in SAFARI öffnen.
+2. Teilen-Symbol (Quadrat mit Pfeil) → „Zum Home-Bildschirm“ → „Hinzufügen“.
+3. Ab jetzt die App immer über das gelbe Uhr-Symbol starten.
+   Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen Speicher. Zeiten,
+   die du vorher in Safari eingetragen hast, sind dort nicht drin.
+
+Datensicherung
+--------------
+Export → „Backup speichern“ legt eine .json-Datei an (z. B. in iCloud Drive).
+Wer das Home-Bildschirm-Symbol löscht, löscht auch die Zeiten – vorher Backup!
+Mit „Backup laden“ holst du alles zurück, auch auf ein neues iPhone.
+
+PDF
+---
+Export → Monat oder Zeitraum wählen → „PDF erstellen“. Das iPhone öffnet das
+Teilen-Menü: per Mail/WhatsApp schicken oder „In Dateien sichern“.
