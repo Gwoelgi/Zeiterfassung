@@ -91,4 +91,4 @@ Die Zeiterfassung ist kostenlos. Wenn sie dir hilft, freue ich mich über einen 
 
 <a href="https://donate.stripe.com/9B614nbxHfRagz05IQgYU05"><img src="https://img.shields.io/badge/%E2%98%95%20Spenden-Betrag%20frei%20w%C3%A4hlbar-F2C300?style=for-the-badge&labelColor=151515" alt="Spenden"></a>
 
-Ebenfalls von mir: **[Dachrechner](https://github.com/Gwoelgi/Dachrechner-)** – Abbundprogramm mit Holzliste, Abbundplänen und PDF-Plan.
+Ebenfalls von mir: **[Dachrechner](https://github.com/Gwoelgi/Dachrechner-)** – Abbundprogramm mit Holzliste, Abbundplänen und PDF-Plan. · **[Holzrechner](https://github.com/Gwoelgi/Holzrechner)** – Festmeter, Kubiktabelle und Holzliste für Holzfäller.
