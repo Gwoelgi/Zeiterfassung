@@ -1,5 +1,5 @@
 // Offline-Cache für die Zeiterfassung. Bei Änderungen an der App die Versionsnummer erhöhen.
-const CACHE = 'zeiterfassung-v4';
+const CACHE = 'zeiterfassung-v5';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js'];
 
