@@ -13,10 +13,14 @@ Ohne Konto, ohne Server, ohne Abo. Funktioniert auch offline auf der Baustelle.
 
 <img src="docs/vorschau.png" alt="Stempeluhr, Einträge, Export und Einstellungen" width="100%">
 
+<sub>🇩🇪 Deutsch · <a href="README.en.md">🇬🇧 English</a></sub>
+
 </div>
 
 > [!NOTE]
 > **Test- und Probephase:** Diese Version ist ein erster Test, um die App im Alltag auszuprobieren und zu verbessern. Später soll sie eventuell auch im App Store und bei Google Play erscheinen. Rückmeldungen, Fehler und Wünsche sind willkommen – einfach unter [Issues](../../issues) melden.
+
+> Die App gibt es auf Deutsch und Englisch. Die Sprache stellst du unter **Einstellungen → Sprache / Language** um.
 
 ## So sieht's aus
 
@@ -87,6 +91,10 @@ Nach der Installation funktioniert die App auch **ohne Internet**. Updates komme
 - Alle Zeiten bleiben **nur auf deinem Gerät** – kein Server, kein Konto, keine Weitergabe.
 - Jede installierte App hat ihren eigenen Speicher. Einträge aus dem Browser erscheinen nicht in der App vom Home-Bildschirm und umgekehrt.
 - Wer das App-Symbol löscht, löscht auch die Zeiten. Deshalb regelmäßig unter **Einstellungen → Backup speichern** sichern. Mit „Backup laden“ ist alles wieder da, auch auf einem neuen Gerät.
+
+## Lizenz
+
+© 2026 Gwoelgi – **Alle Rechte vorbehalten.** Die Nutzung über die Webadresse ist kostenlos. Das Kopieren, Verändern, Weiterverbreiten oder Veröffentlichen des Codes unter eigenem Namen ist ohne Erlaubnis nicht gestattet. Einzelheiten in der Datei [LICENSE](LICENSE).
 
 ## Unterstützen
 
