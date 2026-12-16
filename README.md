@@ -6,7 +6,7 @@
 
 **Arbeitszeit stempeln, Baustellen zuordnen, Stundennachweis als PDF – direkt am Handy.**
 
-Ohne Konto, ohne Server, ohne Abo. Funktioniert auch offline auf der Baustelle.
+Ohne Konto, ohne Server, ohne Abo. Läuft auf iPhone, iPad, Android, Mac und Windows – auch offline auf der Baustelle.
 
 [![Jetzt starten](https://img.shields.io/badge/%E2%96%B6%20Jetzt%20starten-Web--App%20%C3%B6ffnen-F2C300?style=for-the-badge&labelColor=151515)](https://gwoelgi.github.io/Zeiterfassung/)
 [![Spenden](https://img.shields.io/badge/%E2%98%95%20Unterst%C3%BCtzen-Spenden-151515?style=for-the-badge&labelColor=F2C300)](https://donate.stripe.com/9B614nbxHfRagz05IQgYU05)
@@ -89,6 +89,7 @@ Nach der Installation funktioniert die App auch **ohne Internet**. Updates komme
 ## Deine Daten
 
 - Alle Zeiten bleiben **nur auf deinem Gerät** – kein Server, kein Konto, keine Weitergabe.
+- **Am PC oder Mac** werden die Daten genauso dauerhaft gespeichert – im jeweiligen Browser auf diesem Computer. Chrome, Edge und Safari haben jeweils eigene Daten. Beim Löschen der Browserdaten („Cookies und Websitedaten“) sind sie weg, im privaten Fenster wird nichts gespeichert. Zwischen Handy und PC überträgst du alles mit „Backup speichern“ und „Backup laden“.
 - Jede installierte App hat ihren eigenen Speicher. Einträge aus dem Browser erscheinen nicht in der App vom Home-Bildschirm und umgekehrt.
 - Wer das App-Symbol löscht, löscht auch die Zeiten. Deshalb regelmäßig unter **Einstellungen → Backup speichern** sichern. Mit „Backup laden“ ist alles wieder da, auch auf einem neuen Gerät.
 
